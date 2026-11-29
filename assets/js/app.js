@@ -18,7 +18,7 @@ const FETCH_ROWS = 200;                // > 180 entries per hour at one per 20 s
 
 // Station elevation (meters above sea level, including the roof height).
 // Needed for the altimeter setting. Leave as null until it is known.
-const STATION_ELEVATION_M = 281;
+const STATION_ELEVATION_M = 281+3.9624; // 281 m above sea level + 3.9624 m (13 ft 2x4 height + 1 ft patio)
 
 const FEED_URL =
   `https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds.json?results=${FETCH_ROWS}`;
