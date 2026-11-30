@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Research overview and findings.">
     <title>Data | Arduino Weather Station</title>
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32.png">
+    <link rel="apple-touch-icon" href="assets/images/favicon-180.png">
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
@@ -16,6 +19,7 @@
 
             <nav aria-label="Main navigation">
                 <a href="index.html" aria-current="page">Data</a>
+                <a href="history.html">Complete History</a>
                 <a href="sources.html">Sources &amp; Methodology</a>
             </nav>
         </div>
@@ -28,7 +32,7 @@
         <section aria-labelledby="overview-heading">
             <h2 id="overview-heading">Overview</h2>
             <p>
-                Having accurate information about local weather conditions is important for keeping people safe. 
+                Having accurate information about local weather conditions is important for keeping people safe.
                 Inspired by airport Automated Weather Observing Systems (AWOS) and the National Weather Service’s SKYWARN Storm Spotter Program, our project aims to build a weather station that measures and reports conditions to support informed decisions in aviation and severe weather preparedness.
             </p>
         </section>
@@ -36,7 +40,7 @@
         <section aria-labelledby="status-heading">
             <h2 id="status-heading">Live Status</h2>
             <p>
-                Readings are sent by the weather station to ThingSpeak and this
+                Readings are sent by the weather station to ThingSpeak every 20 seconds, and this
                 page refreshes automatically every 20 seconds.
             </p>
             <p>
@@ -45,111 +49,111 @@
             <p>
                 <a class="button secondary" id="download-btn"
                    href="https://api.thingspeak.com/channels/3580074/feeds.csv?results=8000"
-                   download="weather_station_readings.csv">Download all readings (CSV from ThingSpeak feed)</a>
+                   download="weather_station_readings.csv">Download full history (CSV)</a>
+            </p>
+            <p class="note" id="download-note">
+                Every reading since the channel was last cleared (one row per 20 s). Large histories take a few seconds to gather.
             </p>
         </section>
 
-        <section aria-labelledby="findings-heading">
-            <h2 id="findings-heading">Processed and Validated Data</h2>
+        <section aria-labelledby="conditions-heading">
+            <h2 id="conditions-heading">Conditions &mdash; Last 60 Minutes</h2>
             <p>
-                Wind speed and wind direction measurements. Validation and
-                error analysis are in progress.
+                Each box shows the <strong>average over the last 60 minutes</strong> of readings,
+                except Peak Gust, which shows the <strong>highest gust in the last 60 minutes</strong>.
+                <span id="hour-count"></span>
             </p>
-            <p>
-                Wind speed measurements will be prioritized for processing, validation, and error analysis.
-                Additional readings, such as temperature and pressure, will enhance the station’s weather reporting 
-                and help prototype and test the data collection process from the Arduino to the website.
+            <p class="note">
+                <strong>How wind is measured (same method as airport ASOS stations):</strong>
+                every 5 seconds the station turns the anemometer pulses into one
+                <strong>5-second average</strong> wind speed.
+                <strong>Wind speed</strong> is the <strong>2-minute average</strong> of the most recent
+                24 five-second averages. A <strong>gust</strong> is a single 5-second average; each
+                20-second upload reports the highest one in those 20 seconds, and the Peak Gust box
+                shows the highest over the last hour.
+            </p>
+            <p class="note">
+                Wind speed is being prioritized for validation and error analysis. Temperature,
+                humidity and pressure readings have not been validated yet.
             </p>
 
             <div class="cards">
                 <div class="card">
                     <h3>Wind Speed</h3>
-                    <p class="reading"><span id="live-speed">&mdash;</span> <span class="unit">mph</span></p>
+                    <p class="reading"><span id="avg-wind">&mdash;</span> <span class="unit">mph</span></p>
+                    <p class="note" id="avg-wind-kt">60-min average of the 2-min wind</p>
                 </div>
-            </div>
-
-            <h3>Recent wind readings</h3>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th scope="col">Time</th>
-                            <th scope="col">Wind speed (mph)</th>
-                        </tr>
-                    </thead>
-                    <tbody id="wind-log">
-                        <tr><td colspan="3">No wind sensor connected yet.</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <section aria-labelledby="analysis-heading">
-            <h2 id="analysis-heading">Unvalidated Data</h2>
-            <p>
-                This data is collected from the Arduino Weather Station, but
-                validation and error analysis have not been completed.
-            </p>
-
-            <div class="cards">
+                <div class="card">
+                    <h3>Peak Gust</h3>
+                    <p class="reading"><span id="max-gust">&mdash;</span> <span class="unit">mph</span></p>
+                    <p class="note" id="max-gust-kt">Highest 5-s average, last 60 min</p>
+                </div>
                 <div class="card">
                     <h3>Temperature</h3>
-                    <p class="reading"><span id="live-temp">&mdash;</span> <span class="unit">&deg;C</span></p>
-                    <p class="note" id="live-temp-f"></p>
+                    <p class="reading"><span id="avg-temp">&mdash;</span> <span class="unit">&deg;F</span></p>
+                    <p class="note" id="avg-temp-c">60-min average</p>
                 </div>
                 <div class="card">
                     <h3>Humidity</h3>
-                    <p class="reading"><span id="live-humidity">&mdash;</span> <span class="unit">%</span></p>
-                    <p class="note">Relative humidity</p>
+                    <p class="reading"><span id="avg-humidity">&mdash;</span> <span class="unit">%</span></p>
+                    <p class="note">Relative humidity, 60-min average</p>
                 </div>
                 <div class="card">
                     <h3>Pressure</h3>
-                    <p class="reading"><span id="live-pressure">&mdash;</span> <span class="unit">hPa</span></p>
-                    <p class="note" id="live-pressure-inhg">No pressure sensor yet</p>
+                    <p class="reading"><span id="avg-pressure">&mdash;</span> <span class="unit">inHg</span></p>
+                    <p class="note" id="avg-pressure-inhg">Station pressure, 60-min average</p>
                 </div>
                 <div class="card">
                     <h3>Dew Point</h3>
-                    <p class="reading"><span id="live-dewpoint">&mdash;</span> <span class="unit">&deg;C</span></p>
-                    <p class="note" id="live-dewpoint-f"></p>
+                    <p class="reading"><span id="avg-dewpoint">&mdash;</span> <span class="unit">&deg;F</span></p>
+                    <p class="note" id="avg-dewpoint-c">From 60-min average temp &amp; humidity</p>
                 </div>
                 <div class="card">
                     <h3>Altimeter Setting</h3>
-                    <p class="reading"><span id="live-altimeter">&mdash;</span> <span class="unit">inHg</span></p>
-                    <p class="note" id="live-altimeter-hpa">Needs pressure sensor</p>
+                    <p class="reading"><span id="avg-altimeter">&mdash;</span> <span class="unit">inHg</span></p>
+                    <p class="note" id="avg-altimeter-note">From 60-min average pressure</p>
                 </div>
             </div>
 
-            <h3>Live charts (ThingSpeak)</h3>
+            <h3>Live charts (ThingSpeak, one point every 20 s)</h3>
             <div class="charts">
                 <iframe title="Wind speed chart"
-                    src="https://thingspeak.com/channels/3580074/charts/4?bgcolor=%23ffffff&color=%232e8b57&dynamic=true&results=60&type=line&update=15&title=Wind%20Speed%20(mph)"></iframe>
+                    src="https://thingspeak.com/channels/3580074/charts/4?bgcolor=%23ffffff&color=%232e8b57&dynamic=true&results=60&type=line&update=15&title=Wind%20Speed%20(mph%2C%202-min%20avg)"></iframe>
+                <iframe title="Peak gust chart"
+                    src="https://thingspeak.com/channels/3580074/charts/5?bgcolor=%23ffffff&color=%23e07b00&dynamic=true&results=60&type=line&update=15&title=Peak%20Gust%20(mph%2C%20max%205-s%20per%2020%20s)"></iframe>
                 <iframe title="Temperature chart"
-                    src="https://thingspeak.com/channels/3580074/charts/1?bgcolor=%23ffffff&color=%23d62020&dynamic=true&results=60&type=line&update=15&title=Temperature%20(%C2%B0C)"></iframe>
+                    src="https://thingspeak.com/channels/3580074/charts/1?bgcolor=%23ffffff&color=%23d62020&dynamic=true&results=60&type=line&update=15&title=Temperature%20(%C2%B0F)"></iframe>
                 <iframe title="Humidity chart"
                     src="https://thingspeak.com/channels/3580074/charts/2?bgcolor=%23ffffff&color=%231f6fd6&dynamic=true&results=60&type=line&update=15&title=Humidity%20(%25)"></iframe>
+                <iframe title="Pressure chart"
+                    src="https://thingspeak.com/channels/3580074/charts/3?bgcolor=%23ffffff&color=%236a3d9a&dynamic=true&results=60&type=line&update=15&title=Pressure%20(inHg)"></iframe>
             </div>
 
-            <h3>Recent readings</h3>
+            <h3>Recent readings (every 20 s)</h3>
+            <p class="note">Wind = 2-minute average. Gust = highest 5-second average in each 20 s.
+                RH = relative humidity. Pressure = station pressure.</p>
             <div class="table-wrap">
                 <table>
                     <thead>
                         <tr>
                             <th scope="col">Time</th>
-                            <th scope="col">Temperature (&deg;C)</th>
-                            <th scope="col">Humidity (%)</th>
-                            <th scope="col">Pressure (hPa)</th>
-                            <th scope="col">Dew point (&deg;C)</th>
-                            <th scope="col">Altimeter (inHg)</th>
+                            <th scope="col">Wind (mph)</th>
+                            <th scope="col">Gust (mph)</th>
+                            <th scope="col">Temp (&deg;F)</th>
+                            <th scope="col">RH (%)</th>
+                            <th scope="col">Pressure (inHg)</th>
+                            <th scope="col">Dew point (&deg;F)</th>
                         </tr>
                     </thead>
                     <tbody id="env-log">
-                        <tr><td colspan="6">Loading&hellip;</td></tr>
+                        <tr><td colspan="7">Loading&hellip;</td></tr>
                     </tbody>
                 </table>
             </div>
         </section>
     </main>
 
+    <script src="assets/js/common.js"></script>
     <script src="assets/js/app.js"></script>
 </body>
 </html>
