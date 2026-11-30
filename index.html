@@ -42,6 +42,47 @@
             <p>
                 <span id="status" class="status" role="status" aria-live="polite">Loading latest data&hellip;</span>
             </p>
+
+<!-- Wind Threat Indicator -->
+<div id="threat-indicator" class="threat-card normal">
+
+    <div class="threat-header">
+        <strong>WIND THREAT INDICATOR</strong>
+        <span id="threat-badge">NO ADVISORY</span>
+    </div>
+
+    <div class="threat-reading">
+        <div id="threat-speed">-- mph</div>
+
+        <div id="threat-message">
+            Waiting for wind data.
+        </div>
+
+        <div class="threat-time">
+            Latest peak gust reading:
+            <span id="threat-timestamp">--</span>
+        </div>
+    </div>
+
+    <div class="threat-scale">
+        <div class="scale-segment normal"></div>
+        <div class="scale-segment elevated"></div>
+        <div class="scale-segment considerable"></div>
+        <div class="scale-segment destructive"></div>
+    </div>
+
+    <p class="threat-legend">
+        Elevated: 58 mph | Considerable: 70 mph |
+        Destructive: 80 mph
+    </p>
+
+    <p class="threat-disclaimer">
+        Station-based wind threat indicator.
+        Not an official weather advisory or warning.
+    </p>
+
+</div>
+
             <p>
                 <a class="button secondary" id="download-btn"
                    href="https://api.thingspeak.com/channels/3580074/feeds.csv?results=8000"

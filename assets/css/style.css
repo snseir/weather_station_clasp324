@@ -314,3 +314,119 @@ tbody tr:nth-child(even) {
     border: 1px solid #ccc;
     border-radius: 6px;
 }
+
+/* =========================================
+   WIND THREAT INDICATOR
+========================================= */
+
+.threat-card {
+    padding: 18px;
+    border-radius: 12px;
+    margin: 20px 0;
+    background: #f1f5f9;
+    border: 2px solid #94a3b8;
+    transition: background 0.3s, border-color 0.3s;
+}
+
+.threat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+#threat-badge {
+    font-size: 0.8rem;
+    font-weight: bold;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: #e2e8f0;
+}
+
+.threat-reading {
+    margin: 20px 0;
+}
+
+#threat-speed {
+    font-size: 2rem;
+    font-weight: bold;
+}
+
+#threat-message {
+    margin-top: 5px;
+    font-weight: 600;
+}
+
+.threat-time {
+    font-size: 0.85rem;
+    margin-top: 12px;
+}
+
+.threat-scale {
+    display: flex;
+    height: 12px;
+    gap: 3px;
+    margin-top: 15px;
+}
+
+.scale-segment {
+    flex: 1;
+    border-radius: 4px;
+}
+
+.scale-segment.normal {
+    background: #94a3b8;
+}
+
+.scale-segment.elevated {
+    background: #eab308;
+}
+
+.scale-segment.considerable {
+    background: #f97316;
+}
+
+.scale-segment.destructive {
+    background: #dc2626;
+}
+
+.threat-legend,
+.threat-disclaimer {
+    font-size: 0.78rem;
+    color: #64748b;
+    margin-bottom: 0;
+}
+
+/* ELEVATED */
+.threat-card.elevated {
+    background: #fefce8;
+    border-color: #eab308;
+}
+
+.threat-card.elevated #threat-badge {
+    background: #fef08a;
+    color: #854d0e;
+}
+
+/* CONSIDERABLE */
+.threat-card.considerable {
+    background: #fff7ed;
+    border-color: #f97316;
+}
+
+.threat-card.considerable #threat-badge {
+    background: #fed7aa;
+    color: #9a3412;
+}
+
+/* DESTRUCTIVE */
+.threat-card.destructive {
+    background: #fef2f2;
+    border-color: #dc2626;
+}
+
+.threat-card.destructive #threat-badge {
+    background: #fecaca;
+    color: #991b1b;
+}
