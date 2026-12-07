@@ -1,57 +1,64 @@
 /*
-  Complete History page: downloads every ThingSpeak entry (via fetchAllFeeds in common.js)
-  and plots it with Plotly as four stacked panels that share one time axis:
-    1. Wind (2-min avg) and peak gust (5-s), mph
+  Complete History page: plots the station's flash-memory log, a static CSV saved in
+  assets/data/flash_log.csv (exactly as printed by the "r" command in the Serial Monitor:
+  record,epoch_utc,temp_F,pressure_hPa,humidity_pct,wind_avg_mph,gust_max_mph).
+  One record per hour; epoch_utc is the end of the hour the record covers.
+
+  Four stacked panels share one time axis:
+    1. Wind (hourly mean of 2-min avg) and peak gust (5-s), mph
     2. Temperature and dew point, F
     3. Relative humidity, %
     4. Station pressure, inHg
 */
 
+const FLASH_CSV = "assets/data/flash_log.csv";
+
 const COLOR_1 = "#257de0";   // blue   - first series in every panel
 const COLOR_2 = "#f47230";   // orange - second series (gust, dew point)
 
-const RAW_GAP_MS    = 3 * 60 * 1000;      // break the line if readings stop for > 3 min
-const HOURLY_GAP_MS = 2 * 60 * 60 * 1000; // ... or for > 2 h in hourly view
+const GAP_MS = 2 * 60 * 60 * 1000;           // break the line if records stop for > 2 h
+const MIN_EPOCH = Date.UTC(2020, 0, 1) / 1000; // epoch 0/1 = clock not set or blank flash slot
 
-let readings = [];   // cleaned readings, oldest first
+let readings = [];   // cleaned hourly records, oldest first
 
-// One reading per ThingSpeak entry, in display units
-function toReading(f) {
-  const tF = num(f.field1);
-  const rh = num(f.field2);
-  const p = pressureHpa(f.field3);
-  return {
-    t: new Date(f.created_at),
-    tempF: tF,
-    rh: rh,
-    dewF: (tF !== null && rh !== null && rh > 0) ? toF(dewPointC(toC(tF), rh)) : null,
-    inHg: p === null ? null : hPaToInHg(p),
-    wind: num(f.field4),
-    gust: num(f.field5),
-  };
+// Parse the flash CSV by column name; ignores blank lines and "-- end of log" lines
+function parseFlashCsv(text) {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("--"));
+  const headerIdx = lines.findIndex((l) => l.startsWith("record,"));
+  if (headerIdx < 0) throw new Error("Flash log has no header row");
+  const cols = lines[headerIdx].split(",");
+  return lines.slice(headerIdx + 1)
+    .filter((l) => !l.startsWith("record,"))          // repeated headers from several dumps
+    .map((l) => {
+      const cells = l.split(",");
+      const row = {};
+      cols.forEach((c, i) => { row[c] = num(cells[i]); });
+      return row;
+    });
 }
 
-// Hourly bins: averages, except gust = maximum
-function hourly(rows) {
-  const bins = new Map();
-  for (const r of rows) {
-    const h = new Date(r.t);
-    h.setMinutes(0, 0, 0);
-    const key = h.getTime();
-    if (!bins.has(key)) bins.set(key, []);
-    bins.get(key).push(r);
-  }
-  return [...bins.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([key, rs]) => ({
-      t: new Date(key + 30 * 60 * 1000),         // plot at the middle of the hour
-      tempF: mean(rs.map((r) => r.tempF)),
-      rh:    mean(rs.map((r) => r.rh)),
-      dewF:  mean(rs.map((r) => r.dewF)),
-      inHg:  mean(rs.map((r) => r.inHg)),
-      wind:  mean(rs.map((r) => r.wind)),
-      gust:  maxOf(rs.map((r) => r.gust)),
-    }));
+// Keep only records with a real timestamp and physically possible values
+function isValid(r) {
+  return r.epoch_utc !== null && r.epoch_utc > MIN_EPOCH &&
+    r.temp_F       > -60 && r.temp_F       < 130  &&
+    r.pressure_hPa > 850 && r.pressure_hPa < 1100 &&
+    r.humidity_pct >= 0  && r.humidity_pct <= 100 &&
+    r.wind_avg_mph >= 0  && r.wind_avg_mph < 150  &&
+    r.gust_max_mph >= 0  && r.gust_max_mph < 200;
+}
+
+// One flash record in display units, plotted at the middle of the hour it covers
+function toReading(r) {
+  const tF = r.temp_F, rh = r.humidity_pct;
+  return {
+    t: new Date((r.epoch_utc - 30 * 60) * 1000),
+    tempF: tF,
+    rh: rh,
+    dewF: rh > 0 ? toF(dewPointC(toC(tF), rh)) : null,
+    inHg: hPaToInHg(r.pressure_hPa),
+    wind: r.wind_avg_mph,
+    gust: r.gust_max_mph,
+  };
 }
 
 // Insert an empty point wherever there is a gap, so Plotly breaks the line there
@@ -71,22 +78,19 @@ function series(rows, key) {
 }
 
 function draw() {
-  const mode = document.querySelector('input[name="resolution"]:checked').value;
-  const rows = mode === "raw"
-    ? withGaps(readings, RAW_GAP_MS)
-    : withGaps(hourly(readings), HOURLY_GAP_MS);
+  const rows = withGaps(readings, GAP_MS);
   const x = rows.map((r) => r.t);
-  const raw = mode === "raw";
 
   const line = (name, key, color, yaxis, unit, digits, dash) => ({
-    type: raw ? "scattergl" : "scatter",      // WebGL keeps 30,000+ points smooth
-    mode: "lines",
+    type: "scatter",
+    mode: "lines+markers",
     name,
     x,
     y: series(rows, key),
     yaxis,
     connectgaps: false,
     line: { color, width: 2, dash: dash || "solid" },
+    marker: { color, size: 4 },
     hovertemplate: `%{y:.${digits}f} ${unit}<extra>${name}</extra>`,
   });
 
@@ -141,33 +145,39 @@ function draw() {
     responsive: true,
     displaylogo: false,
     modeBarButtonsToRemove: ["lasso2d", "select2d"],
-    toImageButtonOptions: { filename: "weather_station_history", scale: 2 },
+    toImageButtonOptions: { filename: "weather_station_flash_history", scale: 2 },
   });
 }
 
 async function loadHistory() {
   const status = $("history-status");
   try {
-    const feeds = await fetchAllFeeds((n) => {
-      status.textContent = `Loading every reading… ${n.toLocaleString()} so far`;
-    });
-    readings = feeds.map(toReading);
+    const res = await fetch(FLASH_CSV, { cache: "no-cache" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const records = parseFlashCsv(await res.text());
+
+    // Drop bad records, sort by time, and drop duplicate timestamps (overlapping dumps)
+    const seen = new Set();
+    readings = records
+      .filter(isValid)
+      .sort((a, b) => a.epoch_utc - b.epoch_utc)
+      .filter((r) => !seen.has(r.epoch_utc) && seen.add(r.epoch_utc))
+      .map(toReading);
+
     if (readings.length === 0) {
-      status.textContent = "No readings yet.";
+      status.textContent = "The flash log has no valid records.";
       return;
     }
-    const first = readings[0].t.toLocaleString();
-    const last = readings[readings.length - 1].t.toLocaleString();
+    const opts = { dateStyle: "medium", timeStyle: "short" };
+    const first = readings[0].t.toLocaleString(undefined, opts);
+    const last = readings[readings.length - 1].t.toLocaleString(undefined, opts);
     status.textContent =
-      `${readings.length.toLocaleString()} readings from ${first} to ${last}.`;
+      `${readings.length.toLocaleString()} hourly records from ${first} to ${last}.`;
     draw();
   } catch (err) {
     console.error(err);
-    status.textContent = "Could not load the history from ThingSpeak. Try refreshing the page.";
+    status.textContent = "Could not load the flash log. Try refreshing the page.";
   }
 }
-
-document.querySelectorAll('input[name="resolution"]').forEach((el) =>
-  el.addEventListener("change", () => readings.length && draw()));
 
 loadHistory();
