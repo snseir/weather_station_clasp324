@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Every reading the Arduino Weather Station has recorded, plotted over time.">
+    <meta name="description" content="Hourly records saved to the Arduino Weather Station's flash memory, plotted over time.">
     <title>Complete History | Arduino Weather Station</title>
     <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32.png">
@@ -27,31 +27,31 @@
 
     <main id="main-content" class="container">
         <h1>Complete History</h1>
-        <p class="intro">Every reading the weather station has sent to ThingSpeak, plotted over time.</p>
+        <p class="intro">
+            Hourly records the weather station saved to its own flash memory, plotted over time.
+            This is a fixed archive: it does not change as new readings come in. For live readings, see the
+            <a href="index.html">Data</a> page.
+        </p>
 
         <section aria-labelledby="history-heading">
             <h2 id="history-heading">All Data Collected</h2>
             <p>
-                <span id="history-status" class="status" role="status" aria-live="polite">Loading every reading&hellip;</span>
+                <span id="history-status" class="status" role="status" aria-live="polite">Loading the flash log&hellip;</span>
             </p>
 
             <div class="history-controls">
-                <fieldset class="toggle">
-                    <legend>Show</legend>
-                    <label><input type="radio" name="resolution" value="hourly" checked> Hourly averages</label>
-                    <label><input type="radio" name="resolution" value="raw"> Every reading (20 s)</label>
-                </fieldset>
-                <a class="button secondary" id="download-btn"
-                   href="https://api.thingspeak.com/channels/3580074/feeds.csv?results=8000"
-                   download="weather_station_readings.csv">Download full history (CSV)</a>
+                <a class="button secondary" id="flash-download-btn"
+                   href="assets/data/flash_log.csv"
+                   download="weather_station_flash_log.csv">Download flash log (CSV)</a>
             </div>
 
             <p class="note">
-                Wind is the 2-minute average and gust is the highest 5-second average (ASOS method).
-                In hourly view, wind, temperature, humidity, pressure and dew point are averaged over each hour
-                and gust is the highest in that hour. Gaps in the lines are times the station was not uploading.
-                Drag across a plot to zoom, double-click to zoom back out, and use the buttons above the
-                plots to jump to the last day, 3 days or week.
+                The station averages its readings over each hour and saves one record per hour to flash memory,
+                whether or not WiFi is up. Wind is the hourly mean of the 2-minute average wind, and gust is the
+                highest 5-second average in that hour (ASOS method). Each point is plotted at the middle of the
+                hour it covers. Gaps in the lines are hours with no saved record. Drag across a plot to zoom,
+                double-click to zoom back out, and use the buttons above the plots to jump to the last day,
+                3 days or week of the archive.
             </p>
 
             <div id="history-plot" class="history-plot" aria-label="Plots of wind, temperature, humidity and pressure over time"></div>
